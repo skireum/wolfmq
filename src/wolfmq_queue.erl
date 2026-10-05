@@ -42,8 +42,11 @@ map(QueueId, Predicate, Key) ->
     end,
     map(QueueId, Predicate, ets:first(QueueId)).
 
+%% Not size/1: with write_concurrency the size counter lags behind a
+%% delete that has just completed, so a drained queue still read as
+%% non-empty and the push that followed skipped waking the worker.
 is_empty(QueueId) ->
-    size(QueueId) =:= 0.
+    ets:first(QueueId) =:= '$end_of_table'.
 
 size(QueueId) ->
     case ets:info(QueueId, size) of

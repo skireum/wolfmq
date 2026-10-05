@@ -46,12 +46,11 @@ add_to_queue(ExternalQueueId, Msg) ->
     Meta            = wolfmq_queues_catalog:get_meta(ExternalQueueId),
     InternalQueueId = maps:get(internal_id, Meta),
     MsgNumber       = wolfmq_sequences:next(ExternalQueueId),
-    IsEmpty         = wolfmq_queue:is_empty(InternalQueueId),
     true            = wolfmq_queue:enqueue(InternalQueueId, {MsgNumber, Msg}),
-    case IsEmpty of
-        true ->
-            WorkerPid = maps:get(worker_pid, Meta),
-            wolfmq_worker:force_processing(WorkerPid);
-        false ->
-            ok
-    end.
+    %% Wake the worker on every push, not only when the queue looked
+    %% empty: a push landing after the worker's last look at the queue
+    %% but before it returns to its mailbox would otherwise wait for
+    %% the next heartbeat (1 s by default). A wake-up that finds the
+    %% queue already drained costs one empty check.
+    WorkerPid       = maps:get(worker_pid, Meta),
+    wolfmq_worker:force_processing(WorkerPid).
