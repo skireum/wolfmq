@@ -33,4 +33,12 @@ init([]) ->
         type        => worker,
         modules     => [wolfmq_mgr]
     },
-    {ok, {{one_for_one, 100, 1}, [QueueMgr]}}.
+    Watchdog = #{
+        id          => wolfmq_watchdog,
+        start       => {wolfmq_watchdog, start_link, []},
+        restart     => permanent,
+        shutdown    => 1000,
+        type        => worker,
+        modules     => [wolfmq_watchdog]
+    },
+    {ok, {{one_for_one, 100, 1}, [QueueMgr, Watchdog]}}.
